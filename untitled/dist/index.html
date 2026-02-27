@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MathéoPhil – Niveaux</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --neon1:#0ff;
+      --neon2:#f0f;
+      --bg:#000;
+      --surface:#111;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      min-height:100vh;
+      background:var(--bg);
+      color:var(--neon1);
+      font-family:'Orbitron',sans-serif;
+      display:flex;align-items:center;justify-content:center;
+      overflow:hidden;
+    }
+    #game{
+      width:90%;max-width:650px;
+      background:var(--surface);
+      border:2px solid var(--neon1);
+      border-radius:15px;
+      box-shadow:0 0 25px var(--neon1);
+      padding:30px;
+      text-align:center;
+    }
+    h1{font-size:2.4em;text-shadow:0 0 12px var(--neon1)}
+    #level{display:block;font-size:1.2em;margin:10px 0 20px;color:var(--neon2)}
+    #progress{
+      height:6px;background:var(--surface);border-radius:3px;margin-bottom:25px;overflow:hidden;
+    }
+    #progressBar{
+      height:100%;width:0%;background:linear-gradient(90deg,var(--neon1),var(--neon2));transition:width .4s;
+    }
+    #question{font-size:1.4em;min-height:80px;margin-bottom:25px}
+    .btn{
+      width:100%;padding:14px;margin:10px 0;
+      background:transparent;color:var(--neon1);
+      border:1px solid var(--neon1);cursor:pointer;
+      font-size:1.1em;transition:all .4s;
+    }
+    .btn:hover{background:var(--neon1);color:var(--bg);box-shadow:0 0 20px var(--neon1)}
+    #scoreFinal{display:none;font-size:1.6em;margin-top:20px}
+    #restart{margin-top:30px;padding:12px 30px;font-size:1.1em;background:transparent;color:var(--neon2);border:1px solid var(--neon2);cursor:pointer;display:none}
+    #restart:hover{background:var(--neon2);color:var(--bg);box-shadow:0 0 20px var(--neon2)}
+  </style>
+</head>
+<body>
+  <div id="game">
+    <h1>MathéoPhil</h1>
+    <span id="level">Niveau 1 – Initiation</span>
+    <div id="progress"><div id="progressBar"></div></div>
+    <div id="question"></div>
+    <div id="choices"></div>
+    <div id="scoreFinal"></div>
+    <button id="restart">Recommencer</button>
+  </div>
+
+  <script>
+    const levels=[
+      // NIVEAU 1
+      [
+        {q:"0 est-il plus grand que -0 ?",c:["Oui","Non","Ils sont égaux","-0 n’existe pas"],a:2},
+        {q:"Combien de chiffres y a-t-il dans 0,00000042 ?",c:["2","8","10","Infini"],a:1},
+        {q:"Quel est le plus petit entier naturel ?",c:["0","1","-1","Aucun"],a:0},
+        {q:"Si 1+1=10 dans un système, quel est ce système ?",c:["Binaire","Ternaire","Hexadecimal","Décimal cassé"],a:0},
+        {q:"Que vaut 0^0 ?",c:["0","1","Indéterminé","42"],a:1}
+      ],
+      // NIVEAU 2
+      [
+        {q:"Un triangle a ses trois hauteurs de longueurs 3, 4 et 5. Quelle est son aire ?",c:["6","7,5","10","Impossible"],a:3},
+        {q:"Combien de diagonales dans un dodécagone régulier ?",c:["12","54","66","132"],a:2},
+        {q:"Lequel de ces nombres est premier ?",c:["2017","2023","3003","4004"],a:0},
+        {q:"Que vaut e^(iπ) + 1 ?",c:["0","1","-1","42"],a:0},
+        {q:"Si x = 2^2025, que vaut log₂(x) ?",c:["2025","2^2024","x/2","ln(2025)"],a:0}
+      ],
+      // NIVEAU 3
+      [
+        {q:"Soit Σ la somme des inverses des nombres premiers. Que vaut Σ ?",c:["π²/6","Finie","Infinie","1"],a:2},
+        {q:"Dans l’espace de Hilbert L², une base est-elle toujours dénombrable ?",c:["Oui","Non","Que en dim finie","Seulement si on aime les bases"],a:1},
+        {q:"Le groupe G des rotations du cube est-il simple ?",c:["Oui","Non","G n’existe pas","G est abélien"],a:1},
+        {q:"La constante d’Euler-Mascheroni γ est-elle rationnelle ?",c:["Oui","Non","On ne sait pas","Elle vaut e"],a:2},
+        {q:"Le dernier théorème de Fermat a été prouvé par ?",c:["Euler","Galois","Wiles","Grothendieck"],a:2}
+      ]
+    ];
+
+    let lvl=0,idx=0,score=0,total=0;
+    const levelNames=["Initiation","Confirmé","Légende"];
+    const qEl=document.getElementById('question');
+    const cEl=document.getElementById('choices');
+    const sEl=document.getElementById('scoreFinal');
+    const rEl=document.getElementById('restart');
+    const bar=document.getElementById('progressBar');
+    const lvlEl=document.getElementById('level');
+
+    function loadQ(){
+      if(lvl===levels.length){endGame();return;}
+      const qs=levels[lvl];
+      if(idx===qs.length){lvl++;idx=0;loadQ();return;}
+      total++;
+      const {q,c,a}=qs[idx];
+      qEl.textContent=q;
+      cEl.innerHTML="";
+      c.forEach((txt,i)=>{
+        const btn=document.createElement('button');btn.className='btn';
+        btn.textContent=String.fromCharCode(65+i)+") "+txt;
+        btn.onclick=()=>{if(i===a)score++;idx++;updateBar();loadQ();};
+        cEl.appendChild(btn);
+      });
+      lvlEl.textContent=`Niveau ${lvl+1} – ${levelNames[lvl]}`;
+    }
+    function updateBar(){
+      const qs=levels.flat();
+      bar.style.width=(score/qs.length*100).toFixed(1)+'%';
+    }
+    function endGame(){
+      qEl.textContent="";
+      cEl.innerHTML="";
+      let msg="";
+      if(score===total)msg="🎉 Score parfait – Fields Medal en vue !";
+      else if(score>=total*0.8)msg="🔥 Très fort – ton prof est déjà fier.";
+      else if(score>=total*0.5)msg="👍 Pas mal, mais relis tes cours.";
+      else msg="📚 Encore un effort – la maths t’aime.";
+      sEl.innerHTML=`${msg}<br>Score final : ${score}/${total}`;
+      sEl.style.display='block';
+      rEl.style.display='inline-block';
+    }
+    rEl.onclick=()=>{lvl=0;idx=0;score=0;total=0;bar.style.width='0%';sEl.style.display='none';rEl.style.display='none';loadQ();};
+    loadQ();
+  </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
